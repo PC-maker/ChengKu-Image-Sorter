@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>承库图片筛选器</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 加载遮罩层 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingText">正在加载图片，请稍候...</div>
+    </div>
+
+    <button class="theme-toggle" id="themeToggle">🌙</button>
+    
+    <h1>承库图片筛选器</h1>
+    <p class="subtitle">桌面版 - 支持EXIF评分写入 | 文件夹直接导出</p>
+    
+    <div class="container">
+        <div class="setup-panel" id="setupPanel">
+            <h2 class="panel-title">选择图片文件</h2>
+            
+            <div class="file-input-container">
+                <div class="file-input-wrapper">
+                    <button class="action-btn" id="selectFilesBtn">选择图片文件</button>
+                </div>
+                
+                <div class="similarity-toggle-main">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="enableSimilarity">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <label for="enableSimilarity">启用相似图片识别（处理大量图片时可能较慢）</label>
+                </div>
+                
+                <div class="file-list" id="fileList">
+                    <div class="no-images">尚未选择任何图片文件</div>
+                </div>
+            </div>
+            
+            <button class="start-btn" id="startBtn">开始筛选图片</button>
+        </div>
+        
+        <div class="review-panel" id="reviewPanel">
+            <div class="thumbnail-panel">
+                <div class="thumbnail-title">图片列表</div>
+                <div class="thumbnail-subtitle">点击文件名可直接跳转</div>
+                
+                <div class="batch-controls">
+                    <button class="batch-btn" id="selectAllBtn">全选</button>
+                    <button class="batch-btn" id="deselectAllBtn">全不选</button>
+                    <button class="batch-btn delete-mode-btn" id="deleteModeBtn">批量删除</button>
+                    <!-- 批量删除确认按钮将通过JavaScript动态添加 -->
+                </div>
+                
+                <div class="thumbnail-list" id="thumbnailList">
+                    <!-- 缩略图将通过JavaScript动态生成 -->
+                </div>
+                
+                <!-- 相似筛选开关 -->
+                <div class="similarity-toggle-main">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="similarityToggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <label for="similarityToggle">启用相似图片筛选</label>
+                </div>
+                
+                <div class="shortcut-hint">
+                    快捷键: Q-缩放, A-上一张, S-保留, D-下一张, F-完成<br>
+                    缩放模式: 滚轮缩放图片, 鼠标拖拽移动视图
+                </div>
+            </div>
+            
+            <div class="image-viewer">
+                <div class="image-container">
+                    <div class="image-frame" id="imageFrame">
+                        <img id="currentImage" class="current-image" src="" alt="当前图片">
+                    </div>
+                    <div class="image-info">
+                        <span id="imageName">图片名称</span>
+                        <span id="imageCounter">第 0 张，共 0 张</span>
+                    </div>
+                    
+                    <div class="image-meta" id="imageMeta">
+                        <div class="meta-row">
+                            <span class="meta-label">文件路径:</span>
+                            <span class="meta-value" id="filePath">-</span>
+                        </div>
+                        <div class="meta-row">
+                            <span class="meta-label">分辨率:</span>
+                            <span class="meta-value" id="resolution">-</span>
+                        </div>
+                        <div class="meta-row">
+                            <span class="meta-label">文件大小:</span>
+                            <span class="meta-value" id="fileSize">-</span>
+                        </div>
+                        <div class="meta-row">
+                            <span class="meta-label">拍摄时间:</span>
+                            <span class="meta-value" id="captureTime">-</span>
+                        </div>
+                        <div class="meta-row">
+                            <span class="meta-label">相机型号:</span>
+                            <span class="meta-value" id="cameraModel">-</span>
+                        </div>
+                        <div class="meta-row">
+                            <span class="meta-label">评分:</span>
+                            <div class="rating-container">
+                                <div class="rating-stars" id="ratingStars">
+                                    <span class="star" data-rating="1">★</span>
+                                    <span class="star" data-rating="2">★</span>
+                                    <span class="star" data-rating="3">★</span>
+                                    <span class="star" data-rating="4">★</span>
+                                    <span class="star" data-rating="5">★</span>
+                                </div>
+                                <span class="meta-value" id="imageRating">未评分</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="action-panel">
+                <button class="action-btn prev-btn" id="prevBtn">上一张 (A)</button>
+                <button class="action-btn keep-btn" id="keepBtn">保留 (S)</button>
+                <button class="action-btn unkeep-btn" id="unkeepBtn">取消保留</button>
+                <button class="action-btn next-btn" id="nextBtn">下一张 (D)</button>
+                <button class="action-btn finish-btn" id="finishBtn">完成筛选 (F)</button>
+                
+                <div class="stats-panel">
+                    <div class="stats-row">
+                        <span class="stat-label">总图片:</span>
+                        <span class="stat-value" id="totalCount">0</span>
+                    </div>
+                    <div class="stats-row">
+                        <span class="stat-label">已保留:</span>
+                        <span class="stat-value" id="keptCount">0</span>
+                    </div>
+                    <div class="stats-row">
+                        <span class="stat-label">未保留:</span>
+                        <span class="stat-value" id="remainingCount">0</span>
+                    </div>
+                </div>
+                
+                <div class="similarity-controls" id="similarityControls" style="display: none;">
+                    <button class="compare-btn" id="compareSimilarBtn">进入相似图片对比</button>
+                </div>
+                
+                <button class="add-image-btn" id="addImageBtn">添加图片</button>
+            </div>
+        </div>
+        
+        <!-- 相似图片对比面板 -->
+        <div class="comparison-panel" id="comparisonPanel">
+            <div class="comparison-header">
+                <h3>相似图片对比</h3>
+                <span class="group-counter" id="groupCounter">第 0 组，共 0 组</span>
+                <button class="action-btn" id="backToReviewBtn">返回图片筛选</button>
+            </div>
+            
+            <div class="detection-progress" id="detectionProgress" style="display: none;"></div>
+            
+            <!-- 对比布局容器 -->
+            <div id="comparisonLayout">
+                <!-- 布局将通过JavaScript动态生成 -->
+            </div>
+            
+            <div class="group-navigation">
+                <button class="action-btn" id="prevGroupBtn">上一组 (A)</button>
+                <button class="action-btn" id="nextGroupBtn">下一组 (D)</button>
+            </div>
+        </div>
+        
+        <div class="results-panel" id="resultsPanel">
+            <h2 class="results-title">筛选完成！</h2>
+            <p>您已成功完成所有图片的筛选。</p>
+            
+            <div class="results-stats">
+                <div class="stat">
+                    <div class="stat-value" id="totalImages">0</div>
+                    <div class="stat-label">总图片</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="keptImages">0</div>
+                    <div class="stat-label">保留图片</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="skippedImages">0</div>
+                    <div class="stat-label">跳过图片</div>
+                </div>
+            </div>
+            
+            <!-- 新增：导航操作区域 -->
+            <div class="export-navigation">
+                <div class="navigation-section">
+                    <h4>下一步操作</h4>
+                    <div class="navigation-buttons">
+                        <button class="nav-btn primary" id="viewPreviewBtn">
+                            👁️ 查看已保留图片
+                        </button>
+                        <button class="nav-btn danger" id="restartAppBtn">
+                            🔄 重新开始
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 新增：预览图网格容器 -->
+            <div class="preview-grid-container" id="previewGridContainer">
+                <div class="preview-grid-header">
+                    <h3>已保留的图片</h3>
+                    <button class="action-btn" id="closePreviewBtn" style="background: var(--text-secondary);">
+                        关闭预览
+                    </button>
+                </div>
+                <div class="preview-grid" id="previewGrid">
+                    <!-- 预览图将通过JavaScript动态生成 -->
+                </div>
+            </div>
+            
+            <div class="export-options">
+                <div class="export-settings">
+                    <label>命名规则:</label>
+                    <select class="naming-select" id="namingRule">
+                        <option value="original">保持原文件名</option>
+                        <option value="sequential">序号命名 (IMG_001.jpg)</option>
+                        <option value="timestamp">时间戳命名</option>
+                        <option value="rating">评分前缀</option>
+                    </select>
+                    
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="includeRatings" checked>
+                        <span class="checkmark"></span>
+                        将评分写入图片EXIF
+                    </label>
+                </div>
+                
+                <button id="exportBtn" class="export-btn">导出图片到文件夹</button>
+            </div>
+            
+            <div class="export-progress" id="exportProgress" style="display: none;">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">准备导出...</div>
+            </div>
+            
+            <div class="export-result" id="exportResult" style="display: none;">
+                <div class="success-message">
+                    <span class="success-icon">✅</span>
+                    <span id="exportMessage">导出完成！</span>
+                </div>
+                <div class="export-actions">
+                    <button class="action-btn" id="openFolderBtn">打开导出文件夹</button>
+                    <button class="action-btn" id="newSessionBtn">新的筛选会话</button>
+                </div>
+            </div>
+            
+            <div style="margin: 15px 0;">
+                <button id="modifyBtn" class="modify-btn">重新修改选择</button>
+            </div>
+        </div>
+
+    <!-- 确认对话框 -->
+    <div class="modal" id="confirmModal">
+        <div class="modal-content">
+            <h3 id="modalTitle">确认操作</h3>
+            <p id="modalMessage">您确定要执行此操作吗？</p>
+            <div class="modal-buttons">
+                <button class="modal-btn confirm" id="modalConfirm">确定</button>
+                <button class="modal-btn cancel" id="modalCancel">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增：预览图放大模态框 -->
+    <div class="preview-modal" id="previewModal">
+        <div class="preview-modal-content">
+            <button class="preview-modal-close" id="previewModalClose">×</button>
+            <button class="preview-modal-nav preview-modal-prev" id="previewModalPrev">‹</button>
+            <img class="preview-modal-image" id="previewModalImage" src="" alt="预览图片">
+            <button class="preview-modal-nav preview-modal-next" id="previewModalNext">›</button>
+            <div class="preview-modal-info" id="previewModalInfo">
+                <!-- 图片信息将通过JavaScript动态生成 -->
+            </div>
+        </div>
+    </div>
+
+    <script src="renderer.js"></script>
+</body>
+</html>
